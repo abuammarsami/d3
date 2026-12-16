@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `abuammarsami/d3/drift`: a GitHub Action that runs only the citation drift check, so a repo can
+  use it without the rest of D³. Inputs: `changed` (a base revision), `strict` (fail on drift) and
+  `setup-node`.
+- Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 22.
+
+### Fixed
+- `check.mjs` refuses an unknown option (`--stirct`), an unknown check in `--only` and an option
+  with no value (exit 2). Before, a typo ran a weaker check and passed.
+- `check.mjs --changed` refuses a value that starts with `-`; git would have read it as an option
+  (`--output=<file>` wrote a file).
+- `cites` (used by `/d3:prime --diff` and `/d3:review`) matches whole paths: `src/a.js` no longer
+  matches a doc that names `src/a.json` or `lib/src/a.js`.
+- CI pins `mermaid` and `jsdom` to exact versions for the full Mermaid parse.
+
 ### Changed
 - README film links point at the 2.1.0 release. "The line nobody touches" there is a new cut in which
   the narrator reads the support message aloud.

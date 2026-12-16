@@ -183,6 +183,19 @@ Use it as a GitHub Action without copying it in:
     args: --strict   # optional
 ```
 
+Or run only the drift check, without adopting the rest of D³. Any doc that cites code as
+`` `path/to/file.ts#Symbol` `` or `` `path/to/file.ts:42` `` is checked against the code:
+
+```yaml
+- uses: actions/checkout@v4
+- uses: abuammarsami/d3/drift@v2
+  with:
+    strict: true   # optional: fail the job on drift instead of only annotating it
+```
+
+Both Actions install Node 22 first, which also changes Node for the later steps in your job; pass
+`setup-node: false` to keep your own Node (18 or newer).
+
 Full reference: [tools/docs-check/README.md](tools/docs-check/README.md).
 
 ### How it compares

@@ -37,3 +37,11 @@ jobs:
           node tools/init/scaffold.mjs --root "$demo" --owner CI --apply
           node tools/docs-check/check.mjs --root "$demo" --strict
           node tools/docs-check/check.mjs --only mermaid
+  drift-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The drift-only Action passes on this repo's own docs, in strict mode
+        uses: ./drift
+        with:
+          strict: true
