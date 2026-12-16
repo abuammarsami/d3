@@ -17,11 +17,20 @@ import { isIsoDate } from './src/frontmatter.mjs';
 import { mermaidMode } from './src/mermaid.mjs';
 import { parseMarkdown } from './src/markdown.mjs';
 import { loadVocabulary } from './src/vocabulary.mjs';
-import { citationsOf, citationKey, fingerprint } from './src/rules.mjs';
+import { citationsOf, citationKey, fingerprint, mentionsPath } from './src/rules.mjs';
 
 const LOCK = 'docs/.d3/citations.lock';
 const VALUE_OPTIONS = ['--root', '--today', '--only', '--changed'];
+const FLAG_OPTIONS = ['--strict', '--json', '--external'];
+const CHECKS = ['frontmatter', 'links', 'mermaid', 'ids', 'clarify', 'acceptance', 'drift', 'evidence', 'actions', 'coverage', 'graduation'];
 const args = process.argv.slice(2);
+// A typo in CI (`--stirct`, `--only link`) must fail loudly, not quietly run a weaker check.
+args.forEach((a, i) => {
+  if (!a.startsWith('--') || VALUE_OPTIONS.includes(args[i - 1])) return;
+  if (FLAG_OPTIONS.includes(a)) return;
+  if (!VALUE_OPTIONS.includes(a)) fatal(`unknown option "${a}" (expected ${[...VALUE_OPTIONS, ...FLAG_OPTIONS].join(', ')})`);
+  if (args[i + 1] === undefined || args[i + 1].startsWith('--')) fatal(`${a} needs a value`);
+});
 const option = name => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -33,6 +42,10 @@ const github = process.env.GITHUB_ACTIONS === 'true';
 const json = args.includes('--json');
 
 if (!isIsoDate(today)) fatal(`--today "${today}" is not a YYYY-MM-DD date`);
+const unknownChecks = (option('--only') ?? '').split(',').map(s => s.trim()).filter(c => c && !CHECKS.includes(c));
+if (unknownChecks.length > 0) fatal(`--only: unknown check(s) ${unknownChecks.join(', ')} (expected ${CHECKS.join(', ')})`);
+// --changed is handed to git; a value starting with "-" would be read as a git option (e.g. --output=<file>).
+if (option('--changed')?.startsWith('-')) fatal(`--changed "${option('--changed')}" is not a git revision`);
 if (!['check', 'all', 'review-due', 'drift', 'cites', 'lock'].includes(command)) {
   fatal(`unknown command "${command}" (expected check, review-due, drift, cites or lock)`);
 }
@@ -110,7 +123,7 @@ function citing(wanted) {
     .map(({ file, doc }) => {
       const cites = new Set();
       for (const c of citationsOf(file, doc, repo, vocab().citationAliases)) if (under(c.resolved)) cites.add(c.resolved);
-      for (const w of wanted) if (doc.lines.some(l => l.includes(w))) cites.add(w);
+      for (const w of wanted) if (doc.lines.some(l => mentionsPath(l, w))) cites.add(w);
       return { doc: file, cites: [...cites].sort() };
     })
     .filter(h => h.cites.length > 0 && !wanted.includes(h.doc));

@@ -273,3 +273,43 @@ test('review fixes: IPv4-mapped (hex form) and NAT64 addresses are private too',
   await assert.rejects(assertPublic('http://[::ffff:169.254.169.254]/latest/meta-data/'), /private address/);
   await assert.rejects(assertPublic('http://[64:ff9b::7f00:1]/'), /private address/);
 });
+
+test('cites: a path matches only as a whole path, not as the start of a longer name', async () => {
+  const { mentionsPath } = await import('../src/rules.mjs');
+  for (const line of ['see `src/a.js#canPost`', 'src/a.js:12', '(src/a.js)', 'src/a.js.', 'src/a.js']) assert.ok(mentionsPath(line, 'src/a.js'), line);
+  for (const line of ['src/a.json', 'lib/src/a.js', 'src/a.js-old', 'src/a.js.bak', 'xsrc/a.js']) assert.ok(!mentionsPath(line, 'src/a.js'), line);
+  assert.ok(mentionsPath('`src/billing/invoice.ts#total`', 'src/billing'));
+  assert.ok(!mentionsPath('src/billing2/x.ts', 'src/billing'));
+  assert.ok(mentionsPath('a (weird) path', '(weird)'), 'regex characters in a path are matched literally');
+});
+
+test('cli: an unknown option, an unknown --only check and a --changed value that git would read as an option are refused', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const check = new URL('../check.mjs', import.meta.url).pathname;
+  const root = mkdtempSync(path.join(tmpdir(), 'd3-cli-'));
+  writeFileSync(path.join(root, 'README.md'), '# R\n');
+  const run = (...a) => {
+    try {
+      execFileSync('node', [check, '--root', root, '--today', TODAY, ...a], { stdio: 'pipe', encoding: 'utf8' });
+      return { code: 0, err: '' };
+    } catch (e) {
+      return { code: e.status, err: String(e.stderr) };
+    }
+  };
+  assert.equal(run().code, 0);
+  assert.equal(run('--strict').code, 0);
+  assert.equal(run('--only', 'links,frontmatter').code, 0);
+  let r = run('--stirct');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /unknown option "--stirct"/);
+  r = run('--only', 'link');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /unknown check\(s\) link/);
+  r = run('drift', '--changed', '-p');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /not a git revision/);
+  assert.equal(run('drift', '--changed', '--output=/tmp/d3-should-not-exist').code, 2);
+  r = run('--only');
+  assert.equal(r.code, 2);
+  assert.match(r.err, /--only needs a value/);
+});

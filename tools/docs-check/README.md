@@ -15,7 +15,8 @@ node tools/docs-check/check.mjs --json          # machine-readable, for agents a
 
 Options: `--root <dir>`, `--today YYYY-MM-DD`, `--only frontmatter,links`, `--external` (fetch
 external URLs, warnings only). Exit codes: `0` clean, `1` errors (or warnings with `--strict`),
-`2` bad usage.
+`2` bad usage. An unknown option, an unknown check name in `--only` or a `--changed` value that
+starts with `-` is bad usage, so a typo in CI fails instead of quietly running a weaker check.
 
 ## What it checks
 
