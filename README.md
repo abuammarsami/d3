@@ -45,6 +45,9 @@ or newer, and nothing else.
 ```
 
 `init` never overwrites a file, and on a repo that already has docs it only reports what is missing.
+By default it sets up the full set, one home for every kind of document. For a small repo,
+`/d3:init --light` sets up only the core (the docs map, decisions, business rules, `AGENTS.md` and the
+docs check); running `/d3:init` again later adds the rest.
 
 ## See it work
 
@@ -82,7 +85,7 @@ decision").
 
 | Skill | When you use it | What it does |
 |---|---|---|
-| [`/d3:init`](skills/init/SKILL.md) `[--backfill]` | Once per repo | Sets up `docs/` with one place for each kind of knowledge, page templates, a guide to the document types, a short `AGENTS.md` that `CLAUDE.md` imports, a PR template, the docs check and its CI. Dry run first. `--backfill` drafts module references and *proposed* ADRs from existing code. |
+| [`/d3:init`](skills/init/SKILL.md) `[--light] [--backfill]` | Once per repo | Sets up `docs/` with one place for each kind of knowledge, page templates, a guide to the document types, a short `AGENTS.md` that `CLAUDE.md` imports, a PR template, the docs check and its CI. Dry run first. `--light` sets up only the core (map, decisions, business rules, `AGENTS.md`, the check); a later run without it adds the rest. `--backfill` drafts module references and *proposed* ADRs from existing code. |
 | [`/d3:prime`](skills/prime/SKILL.md) `<task>` | Before a task | Loads the plan, ADRs, rules, module reference and flow that govern the task as a compact context pack, one line per doc. `--diff [base]` picks the docs that cite the files a branch changed. |
 | [`/d3:capture`](skills/capture/SKILL.md) `--<kind> <what>` | When you learn something | Files new knowledge on its page with the right template, updates the indexes and runs the docs check. Lists the files and asks before writing. |
 | [`/d3:spec`](skills/spec/SKILL.md) `<feature>` | When a feature needs a product review | Optional product spec (PRD): problem, users, non-goals, prioritised stories with Given/When/Then, and open questions marked `[NEEDS CLARIFICATION]` instead of guessed. |

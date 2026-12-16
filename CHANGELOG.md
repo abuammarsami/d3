@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   It fails on drift unless `warn-only: true`.
 - `check.mjs --warn-drift`: report drift as warnings for one run.
 - Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 22.
+- `/d3:init --light` (`scaffold.mjs --light`): sets up only the core, which is `docs/README.md`, the
+  decision and business-rule folders, `AGENTS.md` and `CLAUDE.md`, the docs check and its workflow
+  (19 files, 13 of them the check itself). The full set stays the default and is unchanged. Running
+  init again without `--light` adds the rest and never rewrites a file.
 
 ### Fixed
 - `check.mjs` refuses an unknown option (`--stirct`), an unknown check in `--only` and an option

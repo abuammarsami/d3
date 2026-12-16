@@ -1,8 +1,12 @@
 #!/usr/bin/env node
 // D³ init: lays down the docs system in a repository. Dry run by default — it prints every file it
 // would create, skip or append to, and writes nothing until --apply. It never overwrites a file.
-//   node scaffold.mjs [--root <dir>] [--owner <name>] [--today YYYY-MM-DD] [--apply] [--json]
-// A repo that already has a docs system (docs/README.md with a vocabulary block) is only reported on.
+//   node scaffold.mjs [--root <dir>] [--owner <name>] [--today YYYY-MM-DD] [--light] [--apply] [--json]
+// The default is the full set: every type folder, the templates, the guide, the PR template and the check.
+// --light writes only the core: docs/README.md, the decision and business-rule folders, AGENTS.md (and
+// CLAUDE.md), the docs check and its workflow. Running init again without --light adds the rest.
+// A repo that already has a docs system (docs/README.md with a vocabulary block) is only reported on,
+// except a light one, which a full run completes.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -26,6 +30,12 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || new Date(`${today}T00:00:00Z`).toISOSt
 const ownerYaml = JSON.stringify(owner);
 const project = path.basename(root);
 const apply = args.includes('--apply');
+const light = args.includes('--light');
+// Written into a light docs/README.md, so a later full run knows it may add the rest.
+const LIGHT_MARKER = '<!-- d3:init light -->';
+// The light core: the map, decisions, rules, the agent entry point and the check.
+const LIGHT_BUCKETS = ['architecture/decisions', 'reference/business-rules'];
+const LIGHT_FILES = ['docs/README.md', 'AGENTS.md', 'CLAUDE.md', '.github/workflows/docs-check.yml'];
 
 const BUCKETS = [
   ['architecture', 'Architecture', 'System-wide design: arc42 views, C4 diagrams, runtime flows and the immutable decision records. Explanation, in Diátaxis terms.'],
@@ -52,16 +62,20 @@ const BUCKETS = [
 const actions = [];
 const plan = (kind, target, how) => actions.push({ kind, target, how });
 
-const existing = existsSync(path.join(root, 'docs/README.md'))
-  && readFileSync(path.join(root, 'docs/README.md'), 'utf8').includes('<!-- docs-check:vocabulary -->');
+const docsReadme = existsSync(path.join(root, 'docs/README.md')) ? readFileSync(path.join(root, 'docs/README.md'), 'utf8') : '';
+const existing = docsReadme.includes('<!-- docs-check:vocabulary -->');
+const lightExisting = existing && docsReadme.includes(LIGHT_MARKER);
+// A full run on a light setup adds what the light setup left out; every other existing system is only reported on.
+const upgrading = lightExisting && !light;
 
-if (existing) {
+if (existing && !upgrading) {
   report(['docs/README.md already defines a docs system (vocabulary block found); init only reports on it.',
-    ...missingInExisting().map(m => `  missing: ${m}`)]);
+    ...missingInExisting().map(m => `  missing: ${m}`),
+    lightExisting ? 'It is a light setup: run init without --light to add the full set.' : '']);
   process.exit(0);
 }
 
-plan('create', 'docs/README.md', () => fill(read('templates/repo/docs-README.md')));
+plan('create', 'docs/README.md', () => (light ? lightReadme() : fill(read('templates/repo/docs-README.md'))));
 for (const file of readdirSync(path.join(plugin, 'templates/docs')).filter(f => f.endsWith('.md')).sort()) {
   // The templates index is a real doc (dated); the templates themselves keep their placeholders.
   plan('create', `docs/templates/${file}`, () => (file === 'README.md' ? fill(read(`templates/docs/${file}`)) : read(`templates/docs/${file}`)));
@@ -79,6 +93,12 @@ for (const file of ['check.mjs', 'README.md', 'package.json', ...readdirSync(pat
   plan('copy', `tools/docs-check/${file}`, path.join(plugin, 'tools/docs-check', file));
 }
 
+if (light) {
+  const keep = a => LIGHT_FILES.includes(a.target) || a.target.startsWith('tools/docs-check/')
+    || LIGHT_BUCKETS.some(dir => a.target === `docs/${dir}/README.md`);
+  actions.splice(0, actions.length, ...actions.filter(keep));
+}
+
 for (const a of actions) {
   if (a.kind !== 'append' && existsSync(path.join(root, a.target))) a.kind = 'skip';
 }
@@ -90,6 +110,8 @@ if (args.includes('--json')) {
     `${apply ? 'Applying' : 'Dry run'} — D³ init in ${root} (owner ${owner}, ${today})`,
     ...actions.map(a => `  ${a.kind.padEnd(6)} ${a.target}${a.kind === 'skip' ? '  (exists — left as is)' : ''}`),
     `${actions.filter(a => a.kind !== 'skip').length} to write, ${actions.filter(a => a.kind === 'skip').length} left as is.`,
+    light ? 'Light setup: only the core. Run init again without --light to add the rest.' : '',
+    upgrading ? 'Completing a light setup. docs/README.md is left as is: delete its light-setup note, and link the folder names by hand if you like.' : '',
     apply ? '' : 'Nothing written. Re-run with --apply to write these files.',
   ]);
 }
@@ -126,6 +148,27 @@ ${about}
 | Doc | Status | Owner | Last reviewed |
 |---|---|---|---|
 `;
+}
+
+// The full docs/README.md, less the links to what a light setup does not write: each such link keeps its
+// text as code, so the map still names every home, and the check stays clean.
+function lightReadme() {
+  const written = actions.map(a => a.target);
+  const there = rel => written.some(t => t === rel || t.startsWith(`${rel}/`)) || existsSync(path.join(root, rel));
+  const text = fill(read('templates/repo/docs-README.md'))
+    .replace(/^  - templates\/README\.md$/m, '  - architecture/decisions/README.md')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (link, label, href) => {
+      if (/^[a-z][a-z+.-]*:/i.test(href) || href.startsWith('#')) return link;
+      const target = path.posix.normalize(`docs/${href.split('#')[0]}`).replace(/\/$/, '');
+      if (there(target)) return link;
+      return label.startsWith('`') ? label : `\`${label}\``;
+    });
+  return text.replace(/^(# .*)$/m, `$1
+
+${LIGHT_MARKER}
+> **Light setup.** This repo started with the D³ core: this map, decisions, business rules, \`AGENTS.md\`
+> and the docs check. The other homes below are named but not created yet; create one when you first
+> need it, or run D³ init again without \`--light\` to add them all with their templates.`);
 }
 
 // The plugin's own guide, re-owned and re-dated; in a scaffolded repo the templates sit in docs/templates/.
