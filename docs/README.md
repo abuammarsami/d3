@@ -140,7 +140,7 @@ ignore-paths: [templates/]
 # D³ checks beyond the base set. Each is off, warn or error.
 checks:
   acceptance: warn
-  drift: warn
+  drift: error
   evidence: warn
   actions: warn
   coverage: warn

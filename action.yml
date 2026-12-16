@@ -14,11 +14,16 @@ inputs:
     description: "Also print the docs past their review date (report only)."
     required: false
     default: "true"
+  setup-node:
+    description: "Install Node 22 first. This also changes the Node version for the steps after this one in your job; set to 'false' to keep your own Node (18 or newer)."
+    required: false
+    default: "true"
 
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v4
+    - if: ${{ inputs.setup-node == 'true' }}
+      uses: actions/setup-node@v4
       with:
         node-version: 22
     - name: Docs check

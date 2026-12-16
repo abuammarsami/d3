@@ -32,8 +32,14 @@ jobs:
           node-version: 22
       - name: Scaffold a fresh repo with /d3:init's script, then check it with a full Mermaid parse
         run: |
-          cd tools/docs-check && npm install --no-save --no-audit --no-fund mermaid@11 jsdom@26 && cd ../..
+          cd tools/docs-check && npm install --no-save --no-audit --no-fund mermaid@11.17.2 jsdom@26.1.0 && cd ../..
           demo="$RUNNER_TEMP/demo" && mkdir -p "$demo" && git -C "$demo" init -q
           node tools/init/scaffold.mjs --root "$demo" --owner CI --apply
           node tools/docs-check/check.mjs --root "$demo" --strict
           node tools/docs-check/check.mjs --only mermaid
+  drift-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The drift-only Action passes on this repo's own docs (drift fails by default)
+        uses: ./drift

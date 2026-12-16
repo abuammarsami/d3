@@ -1,5 +1,6 @@
 // The init scaffold's promises: a dry run writes nothing, --apply never overwrites, an existing
-// CLAUDE.md gains only the @AGENTS.md import, and a repo that already has a docs system is only reported on.
+// CLAUDE.md gains only the @AGENTS.md import, a repo that already has a docs system is only reported on,
+// and --light writes only the core, which a later full run completes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -62,4 +63,43 @@ test('owner values YAML would misread are quoted, and a bad --today is refused',
   assert.match(check, /0 error\(s\)/);
   assert.match(readFileSync(path.join(root, 'docs/README.md'), 'utf8'), /^owner: "@octocat: Team #2"$/m);
   assert.throws(() => execFileSync('node', [scaffold, '--root', root, '--today', '2026/01/01'], { encoding: 'utf8', stdio: 'pipe' }), /not a real YYYY-MM-DD/);
+});
+
+test('--light writes only the core, passes its own check, and a full run later adds the rest', () => {
+  const root = repo({ 'src/a.js': '1\n' });
+  const planned = JSON.parse(run(root, '--light', '--json')).map(a => a.target);
+  const authored = planned.filter(t => !t.startsWith('tools/docs-check/'));
+  assert.deepEqual(authored.sort(), ['.github/workflows/docs-check.yml', 'AGENTS.md', 'CLAUDE.md', 'docs/README.md',
+    'docs/architecture/decisions/README.md', 'docs/reference/business-rules/README.md'].sort());
+  assert.ok(planned.includes('tools/docs-check/check.mjs'));
+
+  run(root, '--light', '--apply');
+  assert.ok(!existsSync(path.join(root, 'docs/templates')));
+  assert.ok(!existsSync(path.join(root, 'docs/plans')));
+  const readme = readFileSync(path.join(root, 'docs/README.md'), 'utf8');
+  assert.match(readme, /<!-- d3:init light -->/);
+  assert.match(readme, /\| `plans\/` \|/, 'a home the light setup did not create is named, not linked');
+  assert.match(readme, /\[architecture\/\]\(architecture\/\)/, 'a home it did create stays a link');
+  const vocabulary = text => text.slice(text.indexOf('<!-- docs-check:vocabulary -->'), text.indexOf('### Status lifecycle'));
+  assert.equal(vocabulary(readme), vocabulary(readFileSync(path.join(here, '../../../templates/repo/docs-README.md'), 'utf8')));
+  const strict = ['--root', root, '--today', '2026-11-09', '--strict'];
+  assert.match(execFileSync('node', [checker, ...strict], { encoding: 'utf8' }), /0 error\(s\), 0 warning\(s\)/);
+
+  assert.match(run(root, '--light', '--apply'), /init only reports on it[\s\S]*light setup: run init without --light/);
+
+  const out = run(root, '--apply');
+  assert.match(out, /Completing a light setup/);
+  assert.match(out, /skip\s+docs\/README\.md/);
+  assert.ok(existsSync(path.join(root, 'docs/plans/README.md')));
+  assert.ok(existsSync(path.join(root, 'docs/templates/adr.md')));
+  assert.equal(readFileSync(path.join(root, 'docs/README.md'), 'utf8'), readme, 'the full run never rewrites the light map');
+  assert.match(execFileSync('node', [checker, ...strict], { encoding: 'utf8' }), /0 error\(s\), 0 warning\(s\)/);
+});
+
+test('without --light, init plans the full set exactly as before', () => {
+  const root = repo({ 'src/a.js': '1\n' });
+  const planned = JSON.parse(run(root, '--json')).map(a => a.target);
+  for (const t of ['docs/templates/plan.md', 'docs/plans/README.md', 'docs/legacy/README.md', 'docs/reference/glossary.md',
+    'docs/guides/document-types.md', '.github/pull_request_template.md']) assert.ok(planned.includes(t), t);
+  assert.doesNotMatch(readFileSync(path.join(here, '../../../templates/repo/docs-README.md'), 'utf8'), /d3:init light/);
 });

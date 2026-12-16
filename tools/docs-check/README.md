@@ -4,8 +4,9 @@ The D³ docs linter. Zero dependencies, Node 18+, runs the same on a laptop, in 
 no AI needed. `/d3:init` copies this folder into a repo as `tools/docs-check/`.
 
 ```bash
-node tools/docs-check/check.mjs                 # every check; exit 1 on an error, warnings never fail
+node tools/docs-check/check.mjs                 # every check; exit 1 on an error (drift included), warnings never fail
 node tools/docs-check/check.mjs --strict        # warnings fail too
+node tools/docs-check/check.mjs --warn-drift    # report drift as warnings for this run
 node tools/docs-check/check.mjs review-due      # living docs past their review date (report only)
 node tools/docs-check/check.mjs drift --changed origin/main   # citations into code changed since main
 node tools/docs-check/check.mjs cites src/billing             # which docs describe this code?
@@ -13,9 +14,10 @@ node tools/docs-check/check.mjs lock            # fingerprint cited code (docs/.
 node tools/docs-check/check.mjs --json          # machine-readable, for agents and bots
 ```
 
-Options: `--root <dir>`, `--today YYYY-MM-DD`, `--only frontmatter,links`, `--external` (fetch
-external URLs, warnings only). Exit codes: `0` clean, `1` errors (or warnings with `--strict`),
-`2` bad usage.
+Options: `--root <dir>`, `--today YYYY-MM-DD`, `--only frontmatter,links`, `--warn-drift`, `--external`
+(fetch external URLs, warnings only). Exit codes: `0` clean, `1` errors (or warnings with `--strict`),
+`2` bad usage. An unknown option, an unknown check name in `--only` or a `--changed` value that
+starts with `-` is bad usage, so a typo in CI fails instead of quietly running a weaker check.
 
 ## What it checks
 
@@ -27,7 +29,7 @@ external URLs, warnings only). Exit codes: `0` clean, `1` errors (or warnings wi
 | `ids` | error | an ADR or spec number used twice; an `AC-n` / `FR-nnn` / `SC-nnn` / `Tnnn` defined twice in one doc |
 | `clarify` | error | an open `[NEEDS CLARIFICATION …]` in a doc that is `active`, `accepted` or `implemented` |
 | `acceptance` | configurable (warn) | a live plan (`draft`/`in-review`/`active`) with no `## Acceptance criteria` section of numbered `AC-n` items, and no `spec:` link |
-| `drift` | configurable (warn) | a citation (`path:12`, `path:12-20`, `path#Symbol`, `@./path#Symbol`, a link to `file#L12`) whose file is gone, whose lines are past the end, whose symbol is not in the file, or (with a lock) whose code changed. Historical records are skipped; their citations are history |
+| `drift` | configurable (error) | a citation (`path:12`, `path:12-20`, `path#Symbol`, `@./path#Symbol`, a link to `file#L12`) whose file is gone, whose lines are past the end, whose symbol is not in the file, or (with a lock) whose code changed. Historical records are skipped; their citations are history |
 | `evidence` | configurable (warn) | an image, binary diagram or video under `docs/` outside `evidence-allow` — evidence goes in the PR |
 | `actions` | configurable (warn) | an incident with no Action items table, or an action item with no owner |
 | `coverage` | configurable (warn) | a module listed in `modules:` with no current-state doc |
@@ -41,7 +43,7 @@ taxonomy people read and the one CI enforces are the same text. With no block, t
 [`src/vocabulary.mjs`](src/vocabulary.mjs) applies. The D³ keys beyond the base schema:
 
 ```yaml
-checks: { acceptance: warn, drift: warn, evidence: warn, actions: warn, coverage: warn, graduation: off }
+checks: { acceptance: warn, drift: error, evidence: warn, actions: warn, coverage: warn, graduation: off }
 evidence-allow: [docs/design-handoff/]
 modules: [src/billing, src/ads]          # or [{ path: src/ads, doc: docs/reference/modules/ads.md }]
 citation-aliases: { "App/": "src/Core/MyApp.Application/" }

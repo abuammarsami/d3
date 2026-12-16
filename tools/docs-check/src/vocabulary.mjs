@@ -40,7 +40,7 @@ ignore-paths: []
 # D³ checks beyond the base set. Each is off, warn or error.
 checks:
   acceptance: warn
-  drift: warn
+  drift: error
   evidence: warn
   actions: warn
   coverage: warn
@@ -56,7 +56,7 @@ modules: []
 citation-aliases: {}
 `;
 
-const CHECK_DEFAULTS = { acceptance: 'warn', drift: 'warn', evidence: 'warn', actions: 'warn', coverage: 'warn', graduation: 'off' };
+const CHECK_DEFAULTS = { acceptance: 'warn', drift: 'error', evidence: 'warn', actions: 'warn', coverage: 'warn', graduation: 'off' };
 const LEVELS = new Set(['off', 'warn', 'error']);
 
 /** Reads the vocabulary from the YAML block after the marker in docs/README.md, else the D³ default. */

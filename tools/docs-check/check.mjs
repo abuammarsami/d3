@@ -5,7 +5,7 @@
 //   node check.mjs drift [--changed <base>]   only citation drift; --changed limits to code changed since <base>
 //   node check.mjs cites <path>...    docs that cite these files or folders (for prime --diff and review)
 //   node check.mjs lock               write docs/.d3/citations.lock (content fingerprints of cited code)
-// Options: --root <dir>  --today YYYY-MM-DD  --only <check,...>  --strict  --json  --external
+// Options: --root <dir>  --today YYYY-MM-DD  --only <check,...>  --strict  --json  --external  --warn-drift
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -17,11 +17,20 @@ import { isIsoDate } from './src/frontmatter.mjs';
 import { mermaidMode } from './src/mermaid.mjs';
 import { parseMarkdown } from './src/markdown.mjs';
 import { loadVocabulary } from './src/vocabulary.mjs';
-import { citationsOf, citationKey, fingerprint } from './src/rules.mjs';
+import { citationsOf, citationKey, fingerprint, mentionsPath } from './src/rules.mjs';
 
 const LOCK = 'docs/.d3/citations.lock';
 const VALUE_OPTIONS = ['--root', '--today', '--only', '--changed'];
+const FLAG_OPTIONS = ['--strict', '--json', '--external', '--warn-drift'];
+const CHECKS = ['frontmatter', 'links', 'mermaid', 'ids', 'clarify', 'acceptance', 'drift', 'evidence', 'actions', 'coverage', 'graduation'];
 const args = process.argv.slice(2);
+// A typo in CI (`--stirct`, `--only link`) must fail loudly, not quietly run a weaker check.
+args.forEach((a, i) => {
+  if (!a.startsWith('--') || VALUE_OPTIONS.includes(args[i - 1])) return;
+  if (FLAG_OPTIONS.includes(a)) return;
+  if (!VALUE_OPTIONS.includes(a)) fatal(`unknown option "${a}" (expected ${[...VALUE_OPTIONS, ...FLAG_OPTIONS].join(', ')})`);
+  if (args[i + 1] === undefined || args[i + 1].startsWith('--')) fatal(`${a} needs a value`);
+});
 const option = name => {
   const i = args.indexOf(name);
   return i >= 0 ? args[i + 1] : undefined;
@@ -33,6 +42,10 @@ const github = process.env.GITHUB_ACTIONS === 'true';
 const json = args.includes('--json');
 
 if (!isIsoDate(today)) fatal(`--today "${today}" is not a YYYY-MM-DD date`);
+const unknownChecks = (option('--only') ?? '').split(',').map(s => s.trim()).filter(c => c && !CHECKS.includes(c));
+if (unknownChecks.length > 0) fatal(`--only: unknown check(s) ${unknownChecks.join(', ')} (expected ${CHECKS.join(', ')})`);
+// --changed is handed to git; a value starting with "-" would be read as a git option (e.g. --output=<file>).
+if (option('--changed')?.startsWith('-')) fatal(`--changed "${option('--changed')}" is not a git revision`);
 if (!['check', 'all', 'review-due', 'drift', 'cites', 'lock'].includes(command)) {
   fatal(`unknown command "${command}" (expected check, review-due, drift, cites or lock)`);
 }
@@ -80,7 +93,11 @@ if (command === 'review-due') {
 
 let only = option('--only')?.split(',').map(s => s.trim());
 if (command === 'drift') only = ['drift'];
-const problems = result.problems.filter(p => !only || only.includes(p.check));
+// --warn-drift: report drift without failing the run (the vocabulary's level otherwise decides).
+const warnDrift = args.includes('--warn-drift');
+const problems = result.problems
+  .filter(p => !only || only.includes(p.check))
+  .map(p => (warnDrift && p.check === 'drift' && p.level === 'error' ? { ...p, level: 'warn' } : p));
 const errors = problems.filter(p => p.level === 'error');
 const warnings = problems.filter(p => p.level === 'warn');
 
@@ -110,7 +127,7 @@ function citing(wanted) {
     .map(({ file, doc }) => {
       const cites = new Set();
       for (const c of citationsOf(file, doc, repo, vocab().citationAliases)) if (under(c.resolved)) cites.add(c.resolved);
-      for (const w of wanted) if (doc.lines.some(l => l.includes(w))) cites.add(w);
+      for (const w of wanted) if (doc.lines.some(l => mentionsPath(l, w))) cites.add(w);
       return { doc: file, cites: [...cites].sort() };
     })
     .filter(h => h.cites.length > 0 && !wanted.includes(h.doc));
