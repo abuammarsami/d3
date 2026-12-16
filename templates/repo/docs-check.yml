@@ -1,6 +1,7 @@
 # Docs CI (D³). Fails a pull request on a broken link, a wrong frontmatter value, a Mermaid diagram that
-# does not parse, a reused ADR number or an open question in a settled doc. Warnings (drift, missing
-# acceptance criteria, evidence files) are annotated but never fail unless you add --strict.
+# does not parse, a reused ADR number, an open question in a settled doc or a code citation that drifted
+# (add --warn-drift to only annotate drift). Warnings (missing acceptance criteria, evidence files) are
+# annotated but never fail unless you add --strict.
 name: docs-check
 
 on:

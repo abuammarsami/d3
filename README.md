@@ -166,11 +166,13 @@ A Node script with no dependencies (`tools/docs-check/check.mjs`, Node 18+). `/d
 into your repo and wires it into CI. It needs no AI and no npm install.
 
 - **Errors** fail CI: frontmatter outside the vocabulary, broken links and anchors, Mermaid that does
-  not parse, a reused ADR or spec number, an open `[NEEDS CLARIFICATION]` in a settled doc.
-- **Warnings** are configurable: live plans without numbered acceptance criteria, code citations that
-  drifted (`path#Symbol` or `path:line` whose file, lines or symbol are gone or, with a lock file,
-  whose code changed), screenshots under `docs/`, incident action items without an owner,
-  undocumented modules, and plans that shipped without graduating.
+  not parse, a reused ADR or spec number, an open `[NEEDS CLARIFICATION]` in a settled doc, and code
+  citations that drifted (`path#Symbol` or `path:line` whose file, lines or symbol are gone or, with
+  a lock file, whose code changed). To report drift without failing, pass `--warn-drift` or set
+  `drift: warn` in the vocabulary.
+- **Warnings** are configurable: live plans without numbered acceptance criteria, screenshots under
+  `docs/`, incident action items without an owner, undocumented modules, and plans that shipped
+  without graduating.
 - **Helpers:** `review-due`, `cites <path>` (which docs describe this code?), `drift --changed <base>`,
   `lock`, `--json`.
 
@@ -190,7 +192,7 @@ Or run only the drift check, without adopting the rest of D³. Any doc that cite
 - uses: actions/checkout@v4
 - uses: abuammarsami/d3/drift@v2
   with:
-    strict: true   # optional: fail the job on drift instead of only annotating it
+    warn-only: true   # optional: annotate drift without failing the job
 ```
 
 Both Actions install Node 22 first, which also changes Node for the later steps in your job; pass
@@ -261,7 +263,8 @@ check in `tools/docs-check/` belong to your repo and stay where they are.
 - **The `/d3:` commands don't appear.** Run `/plugin`, check that `d3` is installed and enabled, then
   restart Claude Code.
 - **The docs check reports drift after a change you meant to make.** Update the page it names, then
-  run `node tools/docs-check/check.mjs lock` to record the new code as the reference.
+  run `node tools/docs-check/check.mjs lock` to record the new code as the reference. Drift fails
+  the check by default; while you fix it, `--warn-drift` reports it without failing.
 - **Mermaid diagrams are only checked by their first line.** That is the default with no
   dependencies. For a full parse, install `mermaid` and `jsdom` next to the check
   ([details](tools/docs-check/README.md)).

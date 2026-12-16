@@ -313,3 +313,32 @@ test('cli: an unknown option, an unknown --only check and a --changed value that
   assert.equal(r.code, 2);
   assert.match(r.err, /--only needs a value/);
 });
+
+test('drift fails by default; --warn-drift and a vocabulary set to warn report it without failing', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const check = new URL('../check.mjs', import.meta.url).pathname;
+  const root = mkdtempSync(path.join(tmpdir(), 'd3-drift-'));
+  mkdirSync(path.join(root, 'src'));
+  writeFileSync(path.join(root, 'src/quota.js'), 'export function mayPost(u) { return u.posts < 5; }\n');
+  writeFileSync(path.join(root, 'README.md'), '# R\nA free user posts at most 5 times: `src/quota.js#canPost`\n');
+  const run = (...a) => {
+    try {
+      return { code: 0, out: execFileSync('node', [check, '--root', root, '--today', TODAY, ...a], { stdio: 'pipe', encoding: 'utf8' }) };
+    } catch (e) {
+      return { code: e.status, out: String(e.stdout) };
+    }
+  };
+  let r = run();
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /\[drift\].*canPost/);
+  r = run('--warn-drift');
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /warning \[drift\]/);
+  assert.equal(run('--warn-drift', '--strict').code, 1, '--strict still fails on the downgraded warning');
+  assert.equal(run('drift').code, 1);
+  mkdirSync(path.join(root, 'docs'));
+  writeFileSync(path.join(root, 'docs/README.md'), `---\ntitle: Docs\ntype: reference\nstatus: active\nowner: O\ncreated: 2026-10-01\nlast-reviewed: 2026-10-02\n---\n\n# Docs\n\n<!-- docs-check:vocabulary -->\n\`\`\`yaml\n${DEFAULT_VOCABULARY_YAML.replace('drift: error', 'drift: warn')}\n\`\`\`\n`);
+  r = run();
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /warning \[drift\]/);
+});

@@ -7,10 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **Drift now fails the docs check by default** (`drift: error` in the default vocabulary;
+  [ADR-0003](docs/architecture/decisions/adr-0003-drift-fails-by-default.md)). Repos whose
+  `docs/README.md` already sets `drift: warn` are unaffected. Migration: fix the drift the check
+  reports, or keep the old behaviour with `drift: warn` in the vocabulary, `--warn-drift` on the
+  command line, or `warn-only: true` on the drift Action. Suggested release: 3.0.0.
+
 ### Added
 - `abuammarsami/d3/drift`: a GitHub Action that runs only the citation drift check, so a repo can
-  use it without the rest of D³. Inputs: `changed` (a base revision), `strict` (fail on drift) and
-  `setup-node`.
+  use it without the rest of D³. Inputs: `changed` (a base revision), `warn-only` and `setup-node`.
+  It fails on drift unless `warn-only: true`.
+- `check.mjs --warn-drift`: report drift as warnings for one run.
 - Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 22.
 
 ### Fixed

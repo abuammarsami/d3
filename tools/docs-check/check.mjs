@@ -5,7 +5,7 @@
 //   node check.mjs drift [--changed <base>]   only citation drift; --changed limits to code changed since <base>
 //   node check.mjs cites <path>...    docs that cite these files or folders (for prime --diff and review)
 //   node check.mjs lock               write docs/.d3/citations.lock (content fingerprints of cited code)
-// Options: --root <dir>  --today YYYY-MM-DD  --only <check,...>  --strict  --json  --external
+// Options: --root <dir>  --today YYYY-MM-DD  --only <check,...>  --strict  --json  --external  --warn-drift
 import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
@@ -21,7 +21,7 @@ import { citationsOf, citationKey, fingerprint, mentionsPath } from './src/rules
 
 const LOCK = 'docs/.d3/citations.lock';
 const VALUE_OPTIONS = ['--root', '--today', '--only', '--changed'];
-const FLAG_OPTIONS = ['--strict', '--json', '--external'];
+const FLAG_OPTIONS = ['--strict', '--json', '--external', '--warn-drift'];
 const CHECKS = ['frontmatter', 'links', 'mermaid', 'ids', 'clarify', 'acceptance', 'drift', 'evidence', 'actions', 'coverage', 'graduation'];
 const args = process.argv.slice(2);
 // A typo in CI (`--stirct`, `--only link`) must fail loudly, not quietly run a weaker check.
@@ -93,7 +93,11 @@ if (command === 'review-due') {
 
 let only = option('--only')?.split(',').map(s => s.trim());
 if (command === 'drift') only = ['drift'];
-const problems = result.problems.filter(p => !only || only.includes(p.check));
+// --warn-drift: report drift without failing the run (the vocabulary's level otherwise decides).
+const warnDrift = args.includes('--warn-drift');
+const problems = result.problems
+  .filter(p => !only || only.includes(p.check))
+  .map(p => (warnDrift && p.check === 'drift' && p.level === 'error' ? { ...p, level: 'warn' } : p));
 const errors = problems.filter(p => p.level === 'error');
 const warnings = problems.filter(p => p.level === 'warn');
 

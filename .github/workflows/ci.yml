@@ -41,7 +41,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: The drift-only Action passes on this repo's own docs, in strict mode
+      - name: The drift-only Action passes on this repo's own docs (drift fails by default)
         uses: ./drift
-        with:
-          strict: true
