@@ -5,7 +5,7 @@
 - Install: nothing to install — the linter and the scaffold are zero-dependency Node (18+).
 - Test: `node --test tools/docs-check/test/*.test.mjs tools/init/test/*.test.mjs`
 - Docs check (this repo's own docs): `node tools/docs-check/check.mjs`
-- Full Mermaid parse: `cd tools/docs-check && npm install --no-save mermaid@11 jsdom@26`, then the check (never commit `node_modules/`)
+- Full Mermaid parse: `cd tools/docs-check && npm install --no-save mermaid@13 jsdom@31`, then the check (never commit `node_modules/`)
 - Plugin manifest: `claude plugin validate .`
 - Behaviour evals: `claude plugin eval . --scaffold --ablation with-without --trust-plugin --allow-tools Bash Write Edit --judge-model sonnet`
 
