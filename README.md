@@ -182,7 +182,7 @@ into your repo and wires it into CI. It needs no AI and no npm install.
 Use it as a GitHub Action without copying it in:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: abuammarsami/d3@v2
   with:
     args: --strict   # optional
@@ -192,13 +192,13 @@ Or run only the drift check, without adopting the rest of D³. Any doc that cite
 `` `path/to/file.ts#Symbol` `` or `` `path/to/file.ts:42` `` is checked against the code:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: abuammarsami/d3/drift@v2
   with:
     warn-only: true   # optional: annotate drift without failing the job
 ```
 
-Both Actions install Node 22 first, which also changes Node for the later steps in your job; pass
+Both Actions install Node 26 first, which also changes Node for the later steps in your job; pass
 `setup-node: false` to keep your own Node (18 or newer).
 
 Full reference: [tools/docs-check/README.md](tools/docs-check/README.md).

@@ -19,7 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   use it without the rest of D³. Inputs: `changed` (a base revision), `warn-only` and `setup-node`.
   It fails on drift unless `warn-only: true`.
 - `check.mjs --warn-drift`: report drift as warnings for one run.
-- Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 22.
+- Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 26.
 - `/d3:init --light` (`scaffold.mjs --light`): sets up only the core, which is `docs/README.md`, the
   decision and business-rule folders, `AGENTS.md` and `CLAUDE.md`, the docs check and its workflow
   (19 files, 13 of them the check itself). The full set stays the default and is unchanged. Running
@@ -32,9 +32,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`--output=<file>` wrote a file).
 - `cites` (used by `/d3:prime --diff` and `/d3:review`) matches whole paths: `src/a.js` no longer
   matches a doc that names `src/a.json` or `lib/src/a.js`.
-- CI pins `mermaid` and `jsdom` to exact versions for the full Mermaid parse.
+- CI pins `mermaid` and `jsdom` to exact versions (13.0.0 and 31.3.0, the latest stable releases) for the full Mermaid parse, so a new release cannot change the result without a commit.
 
 ### Changed
+- Everything pinned is on its latest stable release. The workflow `/d3:init` writes into a new repo
+  (`templates/repo/docs-check.yml`) and the composite action now use `actions/checkout@v7`,
+  `actions/setup-node@v7` and Node 26, the current LTS line; they were on `v4`, `v4` and Node 22.
+  This repo's own CI uses the same, tests the linter on Node 18 (the floor it still supports) and
+  26, and runs the full Mermaid parse with `mermaid@13` and `jsdom@31` (were 11 and 26). A repo that
+  already has D³ keeps its old workflow until it is updated by hand or `/d3:init` is run again.
 - README film links point at the 2.1.0 release. "The line nobody touches" there is a new cut in which
   the narrator reads the support message aloud.
 

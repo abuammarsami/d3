@@ -15,7 +15,7 @@ inputs:
     required: false
     default: "false"
   setup-node:
-    description: "Install Node 22 first. This also changes the Node version for the steps after this one in your job; set to 'false' to keep your own Node (18 or newer)."
+    description: "Install Node 26 first. This also changes the Node version for the steps after this one in your job; set to 'false' to keep your own Node (18 or newer)."
     required: false
     default: "true"
 
@@ -23,9 +23,9 @@ runs:
   using: composite
   steps:
     - if: ${{ inputs.setup-node == 'true' }}
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: 22
+        node-version: 26
     - name: Docs drift
       shell: bash
       env:
