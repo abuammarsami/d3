@@ -1,0 +1,39 @@
+name: D³ docs drift
+description: "Fail or warn when a doc cites code that was renamed, removed or changed (path#Symbol, path:12, a lock of cited code). Zero dependencies."
+author: Md. Abu Ammar
+branding:
+  icon: git-pull-request
+  color: green
+
+inputs:
+  changed:
+    description: "Only check citations into code changed since this git revision, e.g. 'origin/main' (needs actions/checkout with fetch-depth: 0). Empty checks every citation."
+    required: false
+    default: ""
+  warn-only:
+    description: "Report drift as warnings (annotations on the pull request) and let the job pass. By default drift fails the job."
+    required: false
+    default: "false"
+  setup-node:
+    description: "Install Node 26 first. This also changes the Node version for the steps after this one in your job; set to 'false' to keep your own Node (18 or newer)."
+    required: false
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - if: ${{ inputs.setup-node == 'true' }}
+      uses: actions/setup-node@v7
+      with:
+        node-version: 26
+    - name: Docs drift
+      shell: bash
+      env:
+        D3_CHANGED: ${{ inputs.changed }}
+        D3_WARN_ONLY: ${{ inputs.warn-only }}
+      # Fails on drift whatever level the repo's vocabulary gives it (--strict), unless warn-only.
+      run: |
+        set -- drift --root "$GITHUB_WORKSPACE"
+        if [ -n "$D3_CHANGED" ]; then set -- "$@" --changed "$D3_CHANGED"; fi
+        if [ "$D3_WARN_ONLY" = "true" ]; then set -- "$@" --warn-drift; else set -- "$@" --strict; fi
+        node "$GITHUB_ACTION_PATH/../tools/docs-check/check.mjs" "$@"

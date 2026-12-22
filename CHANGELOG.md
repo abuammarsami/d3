@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking
+- **Drift now fails the docs check by default** (`drift: error` in the default vocabulary;
+  [ADR-0003](docs/architecture/decisions/adr-0003-drift-fails-by-default.md)). Repos whose
+  `docs/README.md` already sets `drift: warn` are unaffected. Migration: fix the drift the check
+  reports, or keep the old behaviour with `drift: warn` in the vocabulary, `--warn-drift` on the
+  command line, or `warn-only: true` on the drift Action. Suggested release: 3.0.0.
+
+### Added
+- `abuammarsami/d3/drift`: a GitHub Action that runs only the citation drift check, so a repo can
+  use it without the rest of D³. Inputs: `changed` (a base revision), `warn-only` and `setup-node`.
+  It fails on drift unless `warn-only: true`.
+- `check.mjs --warn-drift`: report drift as warnings for one run.
+- Both Actions take `setup-node: false` to keep the job's own Node instead of switching to Node 26.
+- `/d3:init --light` (`scaffold.mjs --light`): sets up only the core, which is `docs/README.md`, the
+  decision and business-rule folders, `AGENTS.md` and `CLAUDE.md`, the docs check and its workflow
+  (19 files, 13 of them the check itself). The full set stays the default and is unchanged. Running
+  init again without `--light` adds the rest and never rewrites a file.
+
+### Fixed
+- `check.mjs` refuses an unknown option (`--stirct`), an unknown check in `--only` and an option
+  with no value (exit 2). Before, a typo ran a weaker check and passed.
+- `check.mjs --changed` refuses a value that starts with `-`; git would have read it as an option
+  (`--output=<file>` wrote a file).
+- `cites` (used by `/d3:prime --diff` and `/d3:review`) matches whole paths: `src/a.js` no longer
+  matches a doc that names `src/a.json` or `lib/src/a.js`.
+- CI pins `mermaid` and `jsdom` to exact versions (13.0.0 and 31.3.0, the latest stable releases) for the full Mermaid parse, so a new release cannot change the result without a commit.
+
 ### Changed
 - Everything pinned is on its latest stable release. The workflow `/d3:init` writes into a new repo
   (`templates/repo/docs-check.yml`) and the composite action now use `actions/checkout@v7`,

@@ -259,3 +259,12 @@ function forEachProseLine(doc, fn) {
 }
 
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * True when `line` names the path `wanted` as a whole path: `src/a.js` matches `src/a.js#fn`
+ * and `src/a.js:12`, and the folder `src` matches `src/a.js`; `src/a.json` and `lib/src/a.js` do not match.
+ */
+export function mentionsPath(line, wanted) {
+  const escaped = wanted.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?<![\\w./-])${escaped}(?![\\w-]|\\.\\w)`).test(line);
+}

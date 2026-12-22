@@ -20,3 +20,4 @@ One file per hard-to-reverse decision, `adr-NNNN-{kebab}.md`, numbered in order 
 |---|---|---|---|
 | [ADR-0001: One skill per verb, shared rules in one place](adr-0001-split-verb-skills.md) | accepted | Md. Abu Ammar | 2026-11-09 |
 | [ADR-0002: Cite code by symbol and check drift deterministically](adr-0002-symbol-citations-and-drift.md) | accepted | Md. Abu Ammar | 2026-11-09 |
+| [ADR-0003: Drift fails the docs check by default](adr-0003-drift-fails-by-default.md) | proposed | Md. Abu Ammar | 2026-12-16 |
