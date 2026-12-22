@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Everything pinned is on its latest stable release. The workflow `/d3:init` writes into a new repo
+  (`templates/repo/docs-check.yml`) and the composite action now use `actions/checkout@v7`,
+  `actions/setup-node@v7` and Node 26, the current LTS line; they were on `v4`, `v4` and Node 22.
+  This repo's own CI uses the same, tests the linter on Node 18 (the floor it still supports) and
+  26, and runs the full Mermaid parse with `mermaid@13` and `jsdom@31` (were 11 and 26). A repo that
+  already has D³ keeps its old workflow until it is updated by hand or `/d3:init` is run again.
 - README film links point at the 2.1.0 release. "The line nobody touches" there is a new cut in which
   the narrator reads the support message aloud.
 

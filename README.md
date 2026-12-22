@@ -177,7 +177,7 @@ into your repo and wires it into CI. It needs no AI and no npm install.
 Use it as a GitHub Action without copying it in:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
 - uses: abuammarsami/d3@v2
   with:
     args: --strict   # optional
